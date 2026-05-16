@@ -1,32 +1,30 @@
-//
-//  lexyApp.swift
-//  lexy
-//
-//  Created by Gagan Sharma on 13/05/26.
-//
-
 import SwiftUI
-import SwiftData
 
 @main
-struct lexyApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+struct LexyApp: App {
+    @State private var viewModel: LookupViewModel
 
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    init() {
+        NSApplication.shared.setActivationPolicy(.accessory)
+
+        let historyService = HistoryService()
+        let sources: [DictionarySource] = [
+            WiktionarySource(),
+            AppleDictionarySource(),
+            WikipediaSentencesSource()
+        ]
+        let service = LookupService(sources: sources, historyService: historyService)
+        _viewModel = State(initialValue: LookupViewModel(service: service))
+    }
 
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        MenuBarExtra("Lexy", systemImage: "book.closed") {
+            ContentView(viewModel: viewModel)
         }
-        .modelContainer(sharedModelContainer)
+        .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(viewModel: viewModel)
+        }
     }
 }
